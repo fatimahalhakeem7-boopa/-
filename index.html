@@ -1,0 +1,541 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة المصفوفات التفاعلية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+tailwind.config = {
+    theme: {
+        extend: {
+            fontFamily: { sans: ['Cairo', 'sans-serif'] },
+            colors: {
+                brand: {
+                    50:'#f5f3ff',100:'#ede9fe',200:'#ddd6fe',
+                    500:'#8b5cf6',600:'#7c3aed',700:'#6d28d9',
+                    800:'#5b21b6',900:'#4c1d95'
+                }
+            }
+        }
+    }
+}
+</script>
+
+<style>
+body {
+    font-family:'Cairo',sans-serif;
+    background:linear-gradient(135deg,#f5f3ff 0%,#eef2ff 50%,#f8fafc 100%);
+    min-height:100vh;
+}
+.matrix-wrapper {
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    padding:12px 18px;
+}
+.matrix-wrapper::before,.matrix-wrapper::after {
+    content:"";
+    position:absolute;
+    top:0;
+    bottom:0;
+    width:12px;
+    border:3px solid #6d28d9;
+}
+.matrix-wrapper::before {
+    right:0;
+    border-left:none;
+    border-radius:0 10px 10px 0;
+}
+.matrix-wrapper::after {
+    left:0;
+    border-right:none;
+    border-radius:10px 0 0 10px;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance:none;
+    margin:0;
+}
+input[type=number] {
+    -moz-appearance:textfield;
+    direction:ltr;
+}
+@keyframes fadeInScale {
+    from {opacity:0;transform:translateY(10px) scale(.98);}
+    to {opacity:1;transform:translateY(0) scale(1);}
+}
+.animate-result {animation:fadeInScale .35s ease-out forwards;}
+.math-ltr {
+    direction:ltr;
+    display:inline-block;
+    unicode-bidi:isolate;
+}
+</style>
+</head>
+
+<body class="text-slate-800 antialiased pb-12">
+
+<header class="bg-white/80 backdrop-blur-md border-b border-brand-100 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shadow-md font-bold text-xl">[M]</div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">حاسبة المصفوفات التفاعلية</h1>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium">تطبيق تعليمي لحساب العمليات الجبرية على المصفوفات والمحددات</p>
+            </div>
+        </div>
+        <div class="bg-brand-50 text-brand-700 px-3.5 py-1.5 rounded-full text-xs font-bold border border-brand-200">
+            المؤسسة العامة للتدريب التقني والمهني • الرياضيات
+        </div>
+    </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 pt-6 sm:pt-8 space-y-6">
+
+<section class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+        <span class="font-bold text-slate-700 text-sm sm:text-base">رتبة المصفوفات:</span>
+        <div class="inline-flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+            <button id="btn-size-2" onclick="setMatrixSize(2)" class="px-4 py-2 rounded-xl text-sm font-bold bg-brand-600 text-white shadow-sm">2 × 2</button>
+            <button id="btn-size-3" onclick="setMatrixSize(3)" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600">3 × 3</button>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-2.5 w-full md:w-auto justify-end">
+        <button onclick="fillRandomValues()" class="flex-1 md:flex-none px-4 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm border border-indigo-200">تعبئة عشوائية</button>
+        <button onclick="clearAllMatrices()" class="flex-1 md:flex-none px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm border border-rose-200">مسح الكل</button>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between mb-4 pb-3 border-b">
+            <h2 class="font-bold text-lg">المصفوفة الأولى (A)</h2>
+            <span id="badge-size-a" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg math-ltr">2 × 2</span>
+        </div>
+        <div class="my-auto py-2 flex justify-center">
+            <div class="matrix-wrapper">
+                <div id="grid-matrix-a" class="grid grid-cols-2 gap-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between mb-4 pb-3 border-b">
+            <h2 class="font-bold text-lg">المصفوفة الثانية (B)</h2>
+            <span id="badge-size-b" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg math-ltr">2 × 2</span>
+        </div>
+        <div class="my-auto py-2 flex justify-center">
+            <div class="matrix-wrapper">
+                <div id="grid-matrix-b" class="grid grid-cols-2 gap-3"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200">
+    <h3 class="font-bold text-lg mb-4">اختر العملية الحسابية المطلوبة:</h3>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <button onclick="calculate('add')" class="op-btn p-3 rounded-2xl bg-brand-50 hover:bg-brand-600 hover:text-white border border-brand-200">
+            <b class="block text-lg math-ltr">A + B</b><span class="text-xs">جمع المصفوفتين</span>
+        </button>
+        <button onclick="calculate('subtract')" class="op-btn p-3 rounded-2xl bg-brand-50 hover:bg-brand-600 hover:text-white border border-brand-200">
+            <b class="block text-lg math-ltr">A - B</b><span class="text-xs">طرح المصفوفتين</span>
+        </button>
+        <button onclick="calculate('multiply')" class="op-btn p-3 rounded-2xl bg-brand-50 hover:bg-brand-600 hover:text-white border border-brand-200">
+            <b class="block text-lg math-ltr">A × B</b><span class="text-xs">ضرب المصفوفتين</span>
+        </button>
+        <button onclick="calculate('detA')" class="p-3 rounded-2xl bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200">
+            <b class="block text-lg math-ltr">|A|</b><span class="text-xs">محدد المصفوفة أ</span>
+        </button>
+        <button onclick="calculate('detB')" class="p-3 rounded-2xl bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200">
+            <b class="block text-lg math-ltr">|B|</b><span class="text-xs">محدد المصفوفة ب</span>
+        </button>
+        <button onclick="calculate('transposeA')" class="p-3 rounded-2xl bg-purple-50 hover:bg-purple-600 hover:text-white border border-purple-200">
+            <b class="block text-lg math-ltr">Aᵀ</b><span class="text-xs">مدور المصفوفة أ</span>
+        </button>
+    </div>
+</section>
+
+<div id="toast-message" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-bold">
+    <span id="toast-text"></span>
+</div>
+
+<section id="result-section" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-md border-2 border-brand-200 animate-result">
+    <div class="text-center pb-4 mb-6 border-b border-slate-100">
+        <span class="text-xs font-bold text-brand-600">نتيجة العملية الحسابية</span>
+        <h3 id="result-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">الناتج</h3>
+        <span id="result-formula-badge" class="inline-block mt-3 px-3.5 py-1.5 rounded-xl bg-brand-50 text-brand-700 font-extrabold text-sm border border-brand-200 math-ltr"></span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 bg-gradient-to-b from-brand-50/60 to-slate-50 rounded-2xl p-6 border border-brand-100 flex flex-col items-center justify-center min-h-[200px]">
+            <p class="text-xs font-bold text-slate-500 mb-4">القيمة المحسوبة:</p>
+            <div id="result-display" class="flex items-center justify-center w-full"></div>
+        </div>
+
+        <div class="lg:col-span-7 bg-slate-50 rounded-2xl p-5 sm:p-6 border border-slate-200">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-xl">💡</span>
+                <h4 class="font-bold text-base">خطوات الحل والطريقة الرياضية:</h4>
+            </div>
+            <div id="steps-display" class="space-y-2.5 text-sm text-slate-700 leading-relaxed"></div>
+        </div>
+    </div>
+
+    <!-- الحل النهائي المضاف -->
+    <div class="mt-6 bg-gradient-to-br from-brand-50 to-indigo-50 rounded-2xl p-6 border-2 border-brand-300 text-center">
+        <div class="flex items-center justify-center gap-2 mb-4">
+            <span class="text-2xl">✓</span>
+            <h4 class="font-extrabold text-xl text-brand-800">الحل النهائي</h4>
+        </div>
+        <div id="final-answer-display" class="flex justify-center items-center w-full"></div>
+    </div>
+</section>
+
+</main>
+
+<footer class="max-w-5xl mx-auto px-4 mt-10 text-center text-xs text-slate-400 font-medium">
+    تم تصميم هذه الصفحة التفاعلية لتسهيل فهم وتطبيق العمليات الجبرية على المصفوفات والمحددات.
+</footer>
+
+<script>
+let currentSize = 2;
+
+window.onload = function() {
+    renderMatrixInputs(currentSize);
+    fillSpecificValues('a', [[2,4],[1,3]]);
+    fillSpecificValues('b', [[5,1],[3,2]]);
+};
+
+function setMatrixSize(size) {
+    currentSize = size;
+
+    document.getElementById('btn-size-2').className =
+        size === 2
+        ? 'px-4 py-2 rounded-xl text-sm font-bold bg-brand-600 text-white shadow-sm'
+        : 'px-4 py-2 rounded-xl text-sm font-bold text-slate-600';
+
+    document.getElementById('btn-size-3').className =
+        size === 3
+        ? 'px-4 py-2 rounded-xl text-sm font-bold bg-brand-600 text-white shadow-sm'
+        : 'px-4 py-2 rounded-xl text-sm font-bold text-slate-600';
+
+    document.getElementById('badge-size-a').textContent = `${size} × ${size}`;
+    document.getElementById('badge-size-b').textContent = `${size} × ${size}`;
+
+    renderMatrixInputs(size);
+    document.getElementById('result-section').classList.add('hidden');
+    showToast(`تم تغيير المقاس إلى ${size} × ${size}`);
+}
+
+function renderMatrixInputs(size) {
+    const gridA = document.getElementById('grid-matrix-a');
+    const gridB = document.getElementById('grid-matrix-b');
+
+    const cols = size === 2 ? 'grid-cols-2' : 'grid-cols-3';
+    gridA.className = `grid ${cols} gap-3`;
+    gridB.className = `grid ${cols} gap-3`;
+
+    gridA.innerHTML = '';
+    gridB.innerHTML = '';
+
+    const classes = size === 2
+        ? 'w-16 h-14 sm:w-20 sm:h-16 text-lg sm:text-xl'
+        : 'w-14 h-12 sm:w-16 sm:h-14 text-base sm:text-lg';
+
+    for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+            const inputA = document.createElement('input');
+            inputA.type = 'number';
+            inputA.id = `a-${r}-${c}`;
+            inputA.placeholder = '0';
+            inputA.className = `${classes} text-center font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-brand-600`;
+            gridA.appendChild(inputA);
+
+            const inputB = document.createElement('input');
+            inputB.type = 'number';
+            inputB.id = `b-${r}-${c}`;
+            inputB.placeholder = '0';
+            inputB.className = `${classes} text-center font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600`;
+            gridB.appendChild(inputB);
+        }
+    }
+}
+
+function getMatrixValues(prefix) {
+    const matrix = [];
+    for (let r = 0; r < currentSize; r++) {
+        const row = [];
+        for (let c = 0; c < currentSize; c++) {
+            const value = parseFloat(document.getElementById(`${prefix}-${r}-${c}`).value);
+            row.push(Number.isFinite(value) ? value : 0);
+        }
+        matrix.push(row);
+    }
+    return matrix;
+}
+
+function fillSpecificValues(prefix, values) {
+    values.forEach((row,r) => {
+        row.forEach((value,c) => {
+            const el = document.getElementById(`${prefix}-${r}-${c}`);
+            if (el) el.value = value;
+        });
+    });
+}
+
+function fillRandomValues() {
+    for (let r = 0; r < currentSize; r++) {
+        for (let c = 0; c < currentSize; c++) {
+            document.getElementById(`a-${r}-${c}`).value = Math.floor(Math.random()*14)-4;
+            document.getElementById(`b-${r}-${c}`).value = Math.floor(Math.random()*14)-4;
+        }
+    }
+    showToast('تمت تعبئة المصفوفتين بأرقام عشوائية');
+}
+
+function clearAllMatrices() {
+    for (let r = 0; r < currentSize; r++) {
+        for (let c = 0; c < currentSize; c++) {
+            document.getElementById(`a-${r}-${c}`).value = '';
+            document.getElementById(`b-${r}-${c}`).value = '';
+        }
+    }
+    document.getElementById('result-section').classList.add('hidden');
+    showToast('تم مسح جميع القيم');
+}
+
+function formatNum(num) {
+    return Number.isInteger(num) ? num : Number(num.toFixed(2));
+}
+
+function renderResultMatrixHTML(matrix) {
+    const cols = matrix.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
+    let cells = '';
+
+    for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+            cells += `
+                <div class="min-w-[54px] sm:min-w-[64px] h-12 sm:h-14 px-2 bg-white rounded-xl border border-brand-200 shadow-sm flex items-center justify-center font-extrabold text-lg sm:text-xl text-brand-800 math-ltr">
+                    ${formatNum(matrix[r][c])}
+                </div>`;
+        }
+    }
+
+    return `
+        <div class="matrix-wrapper">
+            <div class="grid ${cols} gap-2.5 sm:gap-3">
+                ${cells}
+            </div>
+        </div>`;
+}
+
+function calculate(operation) {
+    const A = getMatrixValues('a');
+    const B = getMatrixValues('b');
+
+    const resultSection = document.getElementById('result-section');
+    const resultTitle = document.getElementById('result-title');
+    const resultBadge = document.getElementById('result-formula-badge');
+    const resultDisplay = document.getElementById('result-display');
+    const stepsDisplay = document.getElementById('steps-display');
+    const finalDisplay = document.getElementById('final-answer-display');
+
+    let stepsHTML = '';
+    let finalHTML = '';
+
+    if (operation === 'add' || operation === 'subtract') {
+        const isAdd = operation === 'add';
+        const symbol = isAdd ? '+' : '-';
+        const C = [];
+
+        resultTitle.textContent = isAdd
+            ? 'ناتج جمع المصفوفتين (A + B)'
+            : 'ناتج طرح المصفوفتين (A - B)';
+
+        resultBadge.textContent = `C = A ${symbol} B`;
+
+        stepsHTML += `<p class="font-semibold text-slate-800">يتم ${isAdd?'جمع':'طرح'} كل عنصر مع العنصر المناظر له في المصفوفة الأخرى.</p>`;
+        stepsHTML += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">`;
+
+        for (let r = 0; r < currentSize; r++) {
+            const row = [];
+            for (let c = 0; c < currentSize; c++) {
+                const value = isAdd
+                    ? A[r][c] + B[r][c]
+                    : A[r][c] - B[r][c];
+
+                row.push(formatNum(value));
+
+                const bValue = B[r][c] < 0 ? `(${B[r][c]})` : B[r][c];
+
+                stepsHTML += `
+                    <div class="bg-white px-3 py-2 rounded-xl border text-xs flex justify-between gap-2 items-center">
+                        <span>صف ${r+1}، عمود ${c+1}:</span>
+                        <span class="font-bold text-brand-700 math-ltr">${A[r][c]} ${symbol} ${bValue} = ${formatNum(value)}</span>
+                    </div>`;
+            }
+            C.push(row);
+        }
+
+        stepsHTML += '</div>';
+        resultDisplay.innerHTML = renderResultMatrixHTML(C);
+        finalHTML = renderResultMatrixHTML(C);
+
+    } else if (operation === 'multiply') {
+        resultTitle.textContent = 'ناتج ضرب المصفوفتين (A × B)';
+        resultBadge.textContent = 'C = A × B';
+
+        const C = [];
+        stepsHTML += `<p class="font-semibold">نضرب عناصر كل صف من المصفوفة الأولى في عناصر العمود المقابل من المصفوفة الثانية، ثم نجمع النواتج.</p>`;
+        stepsHTML += `<div class="space-y-2 mt-3">`;
+
+        for (let r = 0; r < currentSize; r++) {
+            const row = [];
+            for (let c = 0; c < currentSize; c++) {
+                let sum = 0;
+                const terms = [];
+
+                for (let k = 0; k < currentSize; k++) {
+                    sum += A[r][k] * B[k][c];
+                    terms.push(`(${A[r][k]} × ${B[k][c]})`);
+                }
+
+                row.push(formatNum(sum));
+
+                stepsHTML += `
+                    <div class="bg-white px-3 py-2 rounded-xl border text-xs">
+                        <b>العنصر (صف ${r+1}، عمود ${c+1}):</b>
+                        <span class="font-bold text-brand-700 math-ltr">${terms.join(' + ')} = ${formatNum(sum)}</span>
+                    </div>`;
+            }
+            C.push(row);
+        }
+
+        stepsHTML += '</div>';
+        resultDisplay.innerHTML = renderResultMatrixHTML(C);
+        finalHTML = renderResultMatrixHTML(C);
+
+    } else if (operation === 'detA' || operation === 'detB') {
+        const isA = operation === 'detA';
+        const M = isA ? A : B;
+        const name = isA ? 'أ (A)' : 'ب (B)';
+        const symbol = isA ? '|A|' : '|B|';
+
+        resultTitle.textContent = `محدد المصفوفة ${name}`;
+        resultBadge.textContent = `det(${isA?'A':'B'}) = ${symbol}`;
+
+        let det = 0;
+
+        if (currentSize === 2) {
+            const mainDiag = M[0][0] * M[1][1];
+            const antiDiag = M[0][1] * M[1][0];
+            det = mainDiag - antiDiag;
+
+            stepsHTML = `
+                <p class="font-semibold">نحسب المحدد بضرب عناصر القطر الرئيسي وطرح حاصل ضرب القطر الفرعي.</p>
+                <div class="bg-white p-4 rounded-xl border space-y-2 mt-3">
+                    <div>القطر الرئيسي:
+                    <span class="font-bold text-brand-700 math-ltr">(${M[0][0]} × ${M[1][1]}) = ${formatNum(mainDiag)}</span></div>
+                    <div>القطر الفرعي:
+                    <span class="font-bold text-indigo-700 math-ltr">(${M[0][1]} × ${M[1][0]}) = ${formatNum(antiDiag)}</span></div>
+                    <div class="border-t pt-2 font-bold">
+                    الناتج:
+                    <span class="math-ltr text-brand-700">${formatNum(mainDiag)} - (${formatNum(antiDiag)}) = ${formatNum(det)}</span></div>
+                </div>`;
+        } else {
+            const minor1 = M[1][1]*M[2][2] - M[1][2]*M[2][1];
+            const minor2 = M[1][0]*M[2][2] - M[1][2]*M[2][0];
+            const minor3 = M[1][0]*M[2][1] - M[1][1]*M[2][0];
+
+            const term1 = M[0][0]*minor1;
+            const term2 = -M[0][1]*minor2;
+            const term3 = M[0][2]*minor3;
+
+            det = term1 + term2 + term3;
+
+            stepsHTML = `
+                <p class="font-semibold">نحسب المحدد باستخدام فك الصف الأول.</p>
+                <div class="bg-white p-4 rounded-xl border space-y-3 mt-3 text-xs">
+                    <div>الحد الأول:
+                    <span class="math-ltr font-bold">${M[0][0]} × [(${M[1][1]}×${M[2][2]}) - (${M[1][2]}×${M[2][1]})] = ${formatNum(term1)}</span></div>
+                    <div>الحد الثاني:
+                    <span class="math-ltr font-bold">${-M[0][1]} × [(${M[1][0]}×${M[2][2]}) - (${M[1][2]}×${M[2][0]})] = ${formatNum(term2)}</span></div>
+                    <div>الحد الثالث:
+                    <span class="math-ltr font-bold">${M[0][2]} × [(${M[1][0]}×${M[2][1]}) - (${M[1][1]}×${M[2][0]})] = ${formatNum(term3)}</span></div>
+                    <div class="border-t pt-2 font-extrabold text-brand-700">
+                    المجموع:
+                    <span class="math-ltr">${formatNum(term1)} + (${formatNum(term2)}) + (${formatNum(term3)}) = ${formatNum(det)}</span></div>
+                </div>`;
+        }
+
+        resultDisplay.innerHTML = `
+            <div class="flex flex-col items-center">
+                <div class="px-8 py-5 rounded-2xl bg-white border-2 border-brand-300 shadow-sm text-4xl sm:text-5xl font-extrabold text-brand-700 math-ltr">${formatNum(det)}</div>
+                <span class="text-xs font-bold text-slate-500 mt-3">${det === 0 ? 'المحدد يساوي صفراً' : 'قيمة المحدد'}</span>
+            </div>`;
+
+        finalHTML = `
+            <div class="px-8 py-5 rounded-2xl bg-white border-2 border-brand-300 shadow-sm text-4xl font-extrabold text-brand-700 math-ltr">${formatNum(det)}</div>`;
+
+    } else if (operation === 'transposeA') {
+        resultTitle.textContent = 'مدور المصفوفة أ (Aᵀ)';
+        resultBadge.textContent = 'T = Aᵀ';
+
+        const T = [];
+
+        for (let r = 0; r < currentSize; r++) {
+            const row = [];
+            for (let c = 0; c < currentSize; c++) {
+                row.push(formatNum(A[c][r]));
+            }
+            T.push(row);
+        }
+
+        stepsHTML = `
+            <p class="font-semibold">لإيجاد المدور نقوم بتبديل الصفوف إلى أعمدة والأعمدة إلى صفوف.</p>
+            <div class="bg-white p-4 rounded-xl border space-y-2 mt-3 text-sm">
+                <p>• الصف الأول أصبح العمود الأول.</p>
+                <p>• الصف الثاني أصبح العمود الثاني.</p>
+                ${currentSize === 3 ? '<p>• الصف الثالث أصبح العمود الثالث.</p>' : ''}
+            </div>`;
+
+        resultDisplay.innerHTML = renderResultMatrixHTML(T);
+        finalHTML = renderResultMatrixHTML(T);
+    }
+
+    // عرض خطوات الحل والحل النهائي
+    stepsDisplay.innerHTML = stepsHTML;
+    finalDisplay.innerHTML = finalHTML;
+
+    resultSection.classList.remove('hidden');
+    resultSection.classList.remove('animate-result');
+    void resultSection.offsetWidth;
+    resultSection.classList.add('animate-result');
+
+    resultSection.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+let toastTimeout;
+
+function showToast(msg) {
+    const toast = document.getElementById('toast-message');
+    document.getElementById('toast-text').textContent = msg;
+    toast.classList.remove('hidden');
+
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+    },2500);
+}
+</script>
+
+</body>
+</html>
